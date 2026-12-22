@@ -1,7 +1,11 @@
 {
   "profiles": {
     "LoootCreate": {
-      "commandName": "Project"
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:50601",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
     },
     "Container (Dockerfile)": {
       "commandName": "Docker"

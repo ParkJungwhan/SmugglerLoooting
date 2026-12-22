@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smuggler Looting · 로또 번호 받기</title>
+<meta name="description" content="로또 6/45 번호를 받아보세요. 받은 번호는 기록되어 추첨 후 당첨 여부를 대조합니다.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23f5b800'/%3E%3Ctext x='16' y='22' font-size='16' font-weight='700' text-anchor='middle' font-family='sans-serif' fill='%23221a00'%3E7%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f2ec;
+    --card: #ffffff;
+    --ink: #1b1a17;
+    --muted: #6d6a62;
+    --line: #e4e0d6;
+    --accent: #1f3a5f;
+    --accent-ink: #ffffff;
+    --error-bg: #fdecea;
+    --error-ink: #a12a1e;
+    --b1: #f5b800; --b1-ink: #2b2000;
+    --b2: #4aa8e0; --b2-ink: #04233a;
+    --b3: #ef5f5f; --b3-ink: #3a0606;
+    --b4: #9a9a9a; --b4-ink: #1a1a1a;
+    --b5: #8fc43a; --b5-ink: #172800;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14151a;
+      --card: #1d1f26;
+      --ink: #eceae4;
+      --muted: #9b998f;
+      --line: #2e313b;
+      --accent: #f5b800;
+      --accent-ink: #1d1600;
+      --error-bg: #3a1c19;
+      --error-ink: #ffb4a8;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px 32px;
+    word-break: keep-all;
+  }
+  main { width: 100%; max-width: 460px; }
+  header { margin-bottom: 24px; }
+  .brand { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 0; letter-spacing: -.02em; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .card + .card { margin-top: 16px; }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .field + .field { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .field label, .field .label { font-weight: 600; }
+  .hint { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .stepper { display: flex; align-items: center; gap: 4px; }
+  .stepper button {
+    width: 40px; height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 20px; line-height: 1;
+    cursor: pointer;
+  }
+  .stepper button:disabled { opacity: .35; cursor: default; }
+  .stepper output { width: 40px; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  input[type=text] {
+    width: 170px; height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+  }
+  .primary {
+    width: 100%; height: 52px;
+    margin-top: 20px;
+    border: 0; border-radius: 12px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: inherit; font-size: 17px; font-weight: 700;
+    cursor: pointer;
+  }
+  .primary:disabled { opacity: .6; cursor: progress; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .error {
+    margin: 16px 0 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--error-bg);
+    color: var(--error-ink);
+    font-size: 14px;
+  }
+  .result-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .result-head h2 { font-size: 18px; margin: 0; }
+  .result-head .when { font-size: 13px; color: var(--muted); }
+  ol.games { list-style: none; margin: 0; padding: 0; }
+  ol.games li { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+  ol.games li + li { border-top: 1px solid var(--line); }
+  .no { width: 18px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; flex: none; }
+  .balls { display: flex; flex: 1; justify-content: space-between; max-width: 320px; }
+  .ball {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
+    animation: pop .32s cubic-bezier(.2, .9, .3, 1.3) both;
+  }
+  .c1 { background: var(--b1); color: var(--b1-ink); }
+  .c2 { background: var(--b2); color: var(--b2-ink); }
+  .c3 { background: var(--b3); color: var(--b3-ink); }
+  .c4 { background: var(--b4); color: var(--b4-ink); }
+  .c5 { background: var(--b5); color: var(--b5-ink); }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .ball { animation: none; } }
+  @media (max-width: 380px) {
+    .ball { width: 36px; height: 36px; font-size: 14px; }
+    input[type=text] { width: 140px; }
+  }
+  .result-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .result-foot p { margin: 0; font-size: 13px; color: var(--muted); }
+  .ghost {
+    flex: none;
+    height: 36px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: transparent; color: var(--ink);
+    font: inherit; font-size: 14px;
+    cursor: pointer;
+  }
+  footer { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">Smuggler Looting</p>
+    <h1>이번 주 로또 번호 받기</h1>
+  </header>
+
+  <form class="card" id="form">
+    <div class="field">
+      <span class="label" id="count-label">게임 수<span class="hint">한 번에 최대 10게임</span></span>
+      <div class="stepper" role="group" aria-labelledby="count-label">
+        <button type="button" id="minus" aria-label="게임 수 줄이기">−</button>
+        <output id="count" aria-live="polite">5</output>
+        <button type="button" id="plus" aria-label="게임 수 늘리기">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="name">닉네임<span class="hint">선택 · 함께 기록됩니다</span></label>
+      <input type="text" id="name" maxlength="64" autocomplete="nickname" placeholder="예: 행운의 밀수꾼">
+    </div>
+    <button type="submit" class="primary" id="submit">번호 받기</button>
+    <p class="error" id="error" role="alert" hidden></p>
+  </form>
+
+  <section class="card" id="result" aria-live="polite" hidden>
+    <div class="result-head">
+      <h2 id="draw"></h2>
+      <span class="when" id="when"></span>
+    </div>
+    <ol class="games" id="games"></ol>
+    <div class="result-foot">
+      <p>받은 번호는 기록되어 추첨 후 당첨 여부를 대조합니다.</p>
+      <button type="button" class="ghost" id="copy">복사</button>
+    </div>
+  </section>
+
+  <footer>과거 당첨 번호를 참고해 뽑은 번호이며 당첨을 보장하지 않습니다.</footer>
+</main>
+
+<script>
+(() => {
+  const MIN = 1, MAX = 10;
+  const $ = id => document.getElementById(id);
+  const form = $('form'), submit = $('submit'), error = $('error');
+  const countEl = $('count'), minus = $('minus'), plus = $('plus'), nameEl = $('name');
+  const result = $('result'), gamesEl = $('games'), copy = $('copy');
+
+  let count = 5;
+  let lastText = '';
+
+  try { nameEl.value = localStorage.getItem('looting.name') || ''; } catch {}
+
+  function setCount(n) {
+    count = Math.min(MAX, Math.max(MIN, n));
+    countEl.textContent = count;
+    minus.disabled = count <= MIN;
+    plus.disabled = count >= MAX;
+  }
+  minus.addEventListener('click', () => setCount(count - 1));
+  plus.addEventListener('click', () => setCount(count + 1));
+  setCount(count);
+
+  // 1회차 추첨일(2002-12-07, 토)부터 매주 토요일
+  function drawDate(drawNo) {
+    const d = new Date(Date.UTC(2002, 11, 7 + (drawNo - 1) * 7));
+    return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(토) 추첨`;
+  }
+
+  function colorClass(n) {
+    return 'c' + Math.min(5, Math.ceil(n / 10));
+  }
+
+  function render(data) {
+    $('draw').textContent = `제 ${data.drawNo}회`;
+    $('when').textContent = drawDate(data.drawNo);
+    gamesEl.replaceChildren();
+
+    const lines = [];
+    data.games.forEach((game, row) => {
+      const numbers = [...game.numbers].sort((a, b) => a - b);
+      const li = document.createElement('li');
+
+      const no = document.createElement('span');
+      no.className = 'no';
+      no.textContent = game.no;
+
+      const balls = document.createElement('div');
+      balls.className = 'balls';
+      numbers.forEach((n, i) => {
+        const ball = document.createElement('span');
+        ball.className = 'ball ' + colorClass(n);
+        ball.style.animationDelay = (row * 60 + i * 35) + 'ms';
+        ball.textContent = n;
+        balls.append(ball);
+      });
+
+      li.append(no, balls);
+      gamesEl.append(li);
+      lines.push(`${game.no}) ${numbers.join(', ')}`);
+    });
+
+    lastText = `제 ${data.drawNo}회 로또 번호\n${lines.join('\n')}`;
+    copy.textContent = '복사';
+    result.hidden = false;
+  }
+
+  function showError(message) {
+    error.textContent = message;
+    error.hidden = false;
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    error.hidden = true;
+    submit.disabled = true;
+    submit.textContent = '번호 뽑는 중…';
+
+    const name = nameEl.value.trim();
+    try { localStorage.setItem('looting.name', name); } catch {}
+
+    const params = new URLSearchParams({ count });
+    if (name) params.set('name', name);
+
+    try {
+      const res = await fetch('/api/lotto?' + params, { method: 'POST' });
+      if (res.status === 429) {
+        showError('요청이 너무 많습니다. 1분 뒤에 다시 시도해주세요.');
+      } else if (!res.ok) {
+        let detail = '';
+        try { detail = (await res.json()).detail || ''; } catch {}
+        showError(detail || '번호를 받지 못했습니다. 잠시 후 다시 시도해주세요.');
+      } else {
+        render(await res.json());
+      }
+    } catch {
+      showError('서버에 연결하지 못했습니다. 잠시 후 다시 시도해주세요.');
+    } finally {
+      submit.disabled = false;
+      submit.textContent = result.hidden ? '번호 받기' : '다시 받기';
+    }
+  });
+
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(lastText);
+      copy.textContent = '복사됨';
+    } catch {
+      copy.textContent = '복사 실패';
+    }
+  });
+})();
+</script>
+</body>
+</html>
